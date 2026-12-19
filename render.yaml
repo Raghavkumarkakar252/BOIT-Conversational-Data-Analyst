@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: conversational-data-analyst
+    runtime: node
+    plan: starter
+    region: singapore # Closest to India. Cannot be changed after the service is created.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    # Keeps accounts and conversations when the service redeploys.
+    disk:
+      name: app-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 26.4.0
+      - key: APP_DATA_DIR
+        value: /var/data
+      - key: ANTHROPIC_API_KEY
+        sync: false
