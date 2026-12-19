@@ -53,7 +53,9 @@ export function Sidebar({ user, route, version, onNavigate, onAudit, onSignOut }
 
   return (
     <nav className="sidebar" aria-label="Main">
-      <p className="brand"><img src="/icon.svg" alt="" width={26} height={26} /> Clearbook</p>
+      <button type="button" className="brand" title="Go to the home page" onClick={() => onNavigate({ view: 'chat', conversationId: null })}>
+        <img src="/icon.svg" alt="" width={26} height={26} /> Clearbook
+      </button>
       <button type="button" className="button button-primary" onClick={() => onNavigate({ view: 'chat', conversationId: null })}>New question</button>
       <button type="button" className="nav-item" aria-current={route.view === 'board' ? 'page' : undefined} onClick={() => onNavigate({ view: 'board' })}>Your board</button>
       <label className="visually-hidden" htmlFor="search">Search your questions</label>
