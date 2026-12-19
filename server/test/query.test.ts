@@ -62,6 +62,17 @@ describe('answers', () => {
     }
   });
 
+  it('warns when a rate rests on few cases, and stays quiet when it does not', () => {
+    const few = run({ dataset: 'transactions', measure: 'failure_rate', dimensions: ['customer'], limit: 5 });
+    expect(few.rows.every((row) => row.cases! > 0 && row.cases! < 30)).toBe(true);
+    expect(few.notes.join()).toContain('fewer than 30 cases');
+
+    const many = run({ measure: 'rejection_rate', dimensions: ['segment'] });
+    expect(many.rows.every((row) => row.cases! >= 30)).toBe(true);
+    expect(many.notes).toEqual([]);
+    expect(run({ dataset: 'transactions', measure: 'transaction_count', dimensions: ['customer'], order: 'asc', limit: 5 }).notes).toEqual([]); // A count is exact, however small.
+  });
+
   it('masks customer names for analysts and shows them to managers', () => {
     const top = { dataset: 'transactions', measure: 'transaction_value', dimensions: ['customer'], limit: 5 } as const;
     const request = { ...top, dimensions: [...top.dimensions] };

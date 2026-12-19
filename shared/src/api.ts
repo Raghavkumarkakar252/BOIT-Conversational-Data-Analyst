@@ -16,6 +16,8 @@ export interface ResultRow {
   label: string;
   series: string | null;
   value: number;
+  /** For rates and averages: how many records the value is based on. */
+  cases?: number;
 }
 
 export interface Check {

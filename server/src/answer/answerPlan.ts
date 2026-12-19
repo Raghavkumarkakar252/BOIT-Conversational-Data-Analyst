@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { formatValue, type Answer, type Check, type PlannerName, type QueryPlan, type ResultRow, type Role } from '@analyst/shared';
+import { formatLabel, formatValue, type Answer, type Check, type PlannerName, type QueryPlan, type ResultRow, type Role } from '@analyst/shared';
 import { CATALOGUE, isAdditive } from '../catalogue/catalogue.ts';
 import { DATE_LABELS, previousRange, resolveRange } from '../catalogue/dateRanges.ts';
 import { compileOverall, compileQuery, MAX_ROWS, type CompiledQuery } from '../query/compile.ts';
@@ -8,6 +8,8 @@ import { narrate } from './narrate.ts';
 
 const MAX_SERIES = 8;
 const MAX_BARS = 25;
+/** Below this, one or two records can swing a rate or average noticeably. */
+const MIN_CASES = 30;
 
 export interface PlannerInfo {
   planner: PlannerName;
@@ -60,7 +62,7 @@ export function answerPlan(db: DatabaseSync, plan: QueryPlan, role: Role): Answe
   const truncated = raw.length > MAX_ROWS;
   const rows: ResultRow[] = raw.slice(0, MAX_ROWS).flatMap((row) =>
     typeof row.value === 'number'
-      ? { label: String(row.d0 ?? measure.label), series: row.d1 == null ? null : String(row.d1), value: row.value }
+      ? { label: String(row.d0 ?? measure.label), series: row.d1 == null ? null : String(row.d1), value: row.value, ...(typeof row.cases === 'number' && { cases: row.cases }) }
       : [],
   );
 
@@ -104,7 +106,7 @@ export function answerPlan(db: DatabaseSync, plan: QueryPlan, role: Role): Answe
   return {
     plan,
     ...narrate({ plan, measure, rows, overall, previous }),
-    notes: truncated ? [`Showing the first ${MAX_ROWS} rows.`] : [],
+    notes: [...(truncated ? [`Showing the first ${MAX_ROWS} rows.`] : []), ...smallSampleNote(rows)],
     visualization,
     measureLabel: measure.label,
     format: measure.format,
@@ -129,6 +131,15 @@ export function answerPlan(db: DatabaseSync, plan: QueryPlan, role: Role): Answe
       checks,
     },
   };
+}
+
+/** Warns when a rate or average rests on too few records to compare safely. */
+function smallSampleNote(rows: ResultRow[]): string[] {
+  const small = rows.filter((row) => row.cases !== undefined && row.cases < MIN_CASES);
+  if (small.length === 0) return [];
+  const named = small.slice(0, 3).map((row) => `${[formatLabel(row.label), row.series].filter(Boolean).join(', ')} (${row.cases})`);
+  const more = small.length > 3 ? ` and ${small.length - 3} more` : '';
+  return [`Read with care: based on fewer than ${MIN_CASES} cases for ${named.join('; ')}${more}.`];
 }
 
 /** SQLite's own account of how it finds the rows, e.g. whether an index answers the question. */

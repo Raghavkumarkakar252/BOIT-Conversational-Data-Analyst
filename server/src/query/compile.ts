@@ -40,7 +40,9 @@ export function compileQuery(plan: QueryPlan, role: Role, range: DateRange): Com
   const { sql, params } = scope(plan, range);
 
   const select = grouped.map((d, i) => `${role === 'analyst' && d.maskedSql ? d.maskedSql : d.sql} AS d${i}`);
-  select.push(`${measureSql(measures[plan.measure]!)} AS value`);
+  const measure = measures[plan.measure]!;
+  select.push(`${measureSql(measure)} AS value`);
+  if ('ratio' in measure.calculation) select.push(`${measure.calculation.ratio[1]} AS cases`);
   const lines = [`SELECT ${select.join(',\n       ')}`, sql];
   if (grouped.length > 0) {
     const direction = plan.order === 'asc' ? 'ASC' : 'DESC';
