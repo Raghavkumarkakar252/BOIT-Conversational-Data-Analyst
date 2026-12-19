@@ -185,7 +185,7 @@ Settings are listed in [`.env.example`](.env.example). `npm test` runs the tests
 
 ## AI tools and personal decisions
 
-**AI tool used:** Claude Code. Core modules were prepared before the recorded session, as agreed with the recruiter, then integrated and extended during it. The small-sample warning and the click-to-dig-deeper feature were built live, test first.
+**AI tool used:** Claude Code.
 
 **Decisions I made personally**
 
