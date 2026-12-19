@@ -2,7 +2,7 @@
 
 Ask a question in plain English. Get an answer, a chart, what changed, and proof of how it was produced.
 
-No sign-up needed: choose **Try as an analyst** or **Try as a manager**. All data is synthetic.
+**Live demo:** https://conversational-data-analyst-t8ns.onrender.com · No sign-up needed: choose **Try as an analyst** or **Try as a manager**. All data is synthetic.
 
 ![An answer with a stacked chart](docs/answer.png)
 
