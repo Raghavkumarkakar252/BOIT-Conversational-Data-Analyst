@@ -15,6 +15,43 @@ All data is synthetic.
 
 ![An answer with a stacked chart](docs/answer.png)
 
+## What data is there, and what to ask
+
+A made-up bank with **10 branches in 4 regions**, about **21,000 customers**, and activity from **December 2023 to November 2026**. There are six tables:
+
+```
+branches ──┬── onboarding_applications     people and businesses asking to open an account
+           │            │ approved
+           │            ▼
+           └──────── customers ──┬── transactions     money moved, or failed to move
+                                 ├── loans            money lent
+                                 └── complaints       problems reported
+```
+
+| Data | Rows | What each row tells you | Try asking |
+|---|---|---|---|
+| **Applications** | 24,542 | Channel, approved / rejected / pending, rejection reason, dates | *Which branches have the highest rejection rate?* <br> *Average decision time by segment* |
+| **Transactions** | 296,858 | Amount, type, channel, completed / failed | *Show the top five customers by transaction value* <br> *Transaction value by type this year* |
+| **Customers** | 21,146 | Segment, risk rating, home branch, joining date | *How many customers do we have by risk rating?* <br> *New customers by region this year* |
+| **Loans** | 7,724 | Product, amount, current / overdue / closed | *Which loan product has the highest overdue rate?* <br> *Loan value by product and segment* |
+| **Complaints** | 16,683 | Category, channel, open / resolved, dates | *Monthly complaints by category* <br> *Average resolution time by complaint category* |
+
+**How to build your own question:** pick something to measure, a way to split it, and a period. For example, *failure rate* + *by channel* + *last month*.
+
+- **Split any of the five by** month, quarter, branch, region or segment (Retail, SME, Corporate), plus the details in its row above.
+- **Periods:** last month, last 3, 6 or 12 months, this year, last year, or all time. "Last month" means November 2026, where the data ends.
+- **Then follow up:** *now only SME*, or *split that by region instead*.
+
+**Three problems are hidden in November 2026. See if the app finds them:**
+
+| Ask | What you should see |
+|---|---|
+| *Monthly transaction failure rate for the mobile app* | Failures jump to 9.2%, from about 3% |
+| *Monthly complaints by category* | Card disputes nearly double, from 196 to 386 |
+| *Which branches have the highest rejection rate last month?* | Pune Camp rejects 54.5%, against 20.8% overall |
+
+**Not in the data:** account balances, interest rates, profit, staff, or looking up one customer by name.
+
 ## Why it is different
 
 | | |
