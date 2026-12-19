@@ -11,6 +11,7 @@ interface Props {
   type: ChartType;
   series: Series[];
   showForecast: boolean;
+  onSelect?: (label: string, series: string | null) => void;
 }
 
 type Point = { label: string; range?: [number, number] } & Record<string, unknown>;
@@ -36,7 +37,7 @@ function toPoints(answer: Answer, showForecast: boolean): Point[] {
 const axisText = { fontSize: 12, fill: MUTED };
 const tooltipStyle = { borderRadius: 8, border: `1px solid ${GRID}`, fontSize: 13, color: INK };
 
-export function ResultChart({ answer, type, series, showForecast }: Props) {
+export function ResultChart({ answer, type, series, showForecast, onSelect }: Props) {
   const full = (value: unknown) => (Array.isArray(value) ? value.map((v) => formatValue(Number(v), answer.format, true)).join(' to ') : formatValue(Number(value), answer.format));
   const compact = (value: unknown) => formatValue(Number(value), answer.format, true);
   const nameOf = (key: unknown) => ({ [SINGLE]: answer.measureLabel, [PROJECTION]: 'Projection', range: 'Likely range' })[String(key)] ?? String(key);
@@ -64,6 +65,7 @@ export function ResultChart({ answer, type, series, showForecast }: Props) {
     const labelled = !stacked && (horizontal || points.length <= 12) && series.length * points.length <= 40;
     return (
       <Bar key={name ?? SINGLE} dataKey={name ?? SINGLE} fill={color} stackId={stacked ? 'all' : undefined} maxBarSize={size} isAnimationActive={false}
+        cursor={onSelect ? 'pointer' : undefined} onClick={onSelect && ((bar) => onSelect(String(bar.payload?.label), name))}
         stroke={stacked ? '#fff' : undefined} strokeWidth={stacked ? 1 : 0} radius={!isEnd ? 0 : horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}>
         {labelled && <LabelList dataKey={name ?? SINGLE} position={horizontal ? 'right' : 'top'} formatter={compact} style={{ fill: INK, fontSize: horizontal ? 12 : 11 }} />}
       </Bar>

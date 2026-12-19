@@ -2,6 +2,7 @@ import { formatValue, type Answer, type CatalogueView, type ChartType, type Quer
 import { lazy, Suspense, useRef, useState } from 'react';
 import { api, messageOf } from '../lib/api.ts';
 import { CHART_LABELS, chartOptions, chartTitle, seriesOf } from '../lib/chartOptions.ts';
+import { drillDown } from '../lib/drillDown.ts';
 import { answerCsv, answerText, copyChart, downloadCsv, downloadPng, downloadSvg, type ChartImage } from '../lib/exportAnswer.ts';
 import { EvidencePanel } from './EvidencePanel.tsx';
 import { ExplainPanel } from './ExplainPanel.tsx';
@@ -28,6 +29,7 @@ export function AnswerCard({ answer, catalogue, pinned, updating = false, update
   const [chosen, setChosen] = useState<ChartType | null>(pinned?.chart ?? null);
   const [showForecast, setShowForecast] = useState(false);
   const [message, setMessage] = useState('');
+  const [trail, setTrail] = useState<QueryPlan[]>([]);
   const container = useRef<HTMLDivElement>(null);
 
   const options = chartOptions(answer);
@@ -37,6 +39,18 @@ export function AnswerCard({ answer, catalogue, pinned, updating = false, update
   const series = seriesOf(answer, catalogue);
   const legend = series.flatMap(({ name, color }) => (name === null ? [] : [{ name, color }]));
   const title = chartTitle(answer);
+  const first = answer.rows[0];
+  const canDrill = !!onAdjust && !updating && !!first && drillDown(answer.plan, catalogue, first.label, first.series) !== null;
+  const select = canDrill ? (label: string, part: string | null) => {
+    const next = drillDown(answer.plan, catalogue, label, part);
+    if (!next) return;
+    setTrail([...trail, answer.plan]);
+    onAdjust(next);
+  } : undefined;
+  const goBack = () => {
+    onAdjust?.(trail.at(-1)!);
+    setTrail(trail.slice(0, -1));
+  };
   const tabs: [View, string][] = [
     ...(type === 'table' ? [] : [['result', isChart ? 'Chart' : 'Figure'] as [View, string]]),
     ['table', 'Table'],
@@ -72,6 +86,7 @@ export function AnswerCard({ answer, catalogue, pinned, updating = false, update
       {onAdjust && <PlanEditor plan={answer.plan} catalogue={catalogue} onChange={onAdjust} />}
       {updateError && <p className="notice notice-error" role="alert">{updateError}</p>}
 
+      {trail.length > 0 && <p className="no-print"><button type="button" className="link" disabled={updating} onClick={goBack}>Back to the previous view</button></p>}
       <div className="tabs no-print">
         {tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={shown === id} onClick={() => setView(id)}>{label}</button>)}
       </div>
@@ -93,8 +108,9 @@ export function AnswerCard({ answer, catalogue, pinned, updating = false, update
               <ul className="legend">{legend.map(({ name, color }) => <li key={name}><i style={{ background: color }} />{name}</li>)}</ul>
             )}
             <div ref={container} className="chart">
-              <Suspense fallback={null}><ResultChart answer={answer} type={type} series={series} showForecast={showForecast} /></Suspense>
+              <Suspense fallback={null}><ResultChart answer={answer} type={type} series={series} showForecast={showForecast} onSelect={select} /></Suspense>
             </div>
+            {select && ['bar', 'column', 'stacked_bar', 'stacked_column'].includes(type) && <p className="fineprint no-print">Select a bar to look deeper.</p>}
             {showForecast && answer.forecast && (type === 'line' || type === 'area') && (
               <p className="fineprint">
                 The projection extends the straight-line trend, with an approximate 80% range. Tested on the last three known months, the same method missed by {answer.forecast.backtestErrorPct.toFixed(0)}% on average.
@@ -109,7 +125,7 @@ export function AnswerCard({ answer, catalogue, pinned, updating = false, update
             {answer.previous !== null && <span>Previous period: {formatValue(answer.previous, answer.format, true)}</span>}
           </div>
         )}
-        {shown === 'table' && (answer.rows.length ? <ResultTable answer={answer} /> : <p className="empty">No rows. Try a longer period or remove a filter.</p>)}
+        {shown === 'table' && (answer.rows.length ? <ResultTable answer={answer} onSelect={select} /> : <p className="empty">No rows. Try a longer period or remove a filter.</p>)}
         {shown === 'explain' && <ExplainPanel plan={answer.plan} />}
         {shown === 'evidence' && <EvidencePanel evidence={answer.evidence} />}
       </div>

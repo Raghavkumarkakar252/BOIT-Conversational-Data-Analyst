@@ -1,6 +1,12 @@
 import { formatLabel, formatValue, type Answer } from '@analyst/shared';
 
-export function ResultTable({ answer }: { answer: Answer }) {
+interface Props {
+  answer: Answer;
+  /** The keyboard route to what clicking a bar does. */
+  onSelect?: (label: string, series: string | null) => void;
+}
+
+export function ResultTable({ answer, onSelect }: Props) {
   const hasSeries = answer.columns.length === 3;
   const hasLabel = answer.columns.length > 1;
   return (
@@ -12,7 +18,7 @@ export function ResultTable({ answer }: { answer: Answer }) {
         <tbody>
           {answer.rows.map((row) => (
             <tr key={`${row.label}|${row.series}`}>
-              {hasLabel && <td>{formatLabel(row.label)}</td>}
+              {hasLabel && <td>{onSelect ? <button type="button" className="link" onClick={() => onSelect(row.label, row.series)}>{formatLabel(row.label)}</button> : formatLabel(row.label)}</td>}
               {hasSeries && <td>{row.series}</td>}
               <td className="numeric">{formatValue(row.value, answer.format)}</td>
             </tr>
