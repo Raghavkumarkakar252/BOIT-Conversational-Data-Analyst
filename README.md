@@ -1,1 +1,135 @@
-# BOIT-Conversational-Data-Analyst
+# Clearbook: a conversational data analyst for banking
+
+Ask a question in plain English. Get an answer, a chart, what changed, and proof of how it was produced.
+
+No sign-up needed: choose **Try as an analyst** or **Try as a manager**. All data is synthetic.
+
+![An answer with a stacked chart](docs/answer.png)
+
+## Why it is different
+
+| | |
+|---|---|
+| **The AI never writes SQL** | It fills in a typed plan. The server checks the plan and builds the SQL. |
+| **The AI never states a figure** | Every number in an answer is calculated from the returned rows. |
+| **You can correct it** | Each answer shows how it was understood. Change any part, with no second AI call. |
+| **It explains changes** | "What changed" compares every branch, channel and segment with the period before. |
+| **It tells you what to ask** | The home page flags figures that have moved far from their own trend. |
+| **It admits thin evidence** | A rate or average based on fewer than 30 records carries a warning naming the groups. |
+| **You can dig in** | Click a bar to narrow to it and split it by the next grouping, then step back. |
+| **It shows its work** | SQL, parameters, definitions, checks and the database's own query plan. |
+| **It keeps working without AI** | Built-in rules take over if the AI is missing, slow or over its daily limit. |
+
+## Features
+
+- **Data:** 5 datasets, 15 measures, about 367,000 rows: applications, transactions, customers, loans, complaints
+- **Charts:** bars, columns, stacked bars, stacked columns, line, area, donut, treemap, heatmap and figures, limited to those that suit the result
+- **Export:** PNG, SVG and CSV downloads; copy text, data or image; save the board as PDF
+- **Accounts:** sign-up, private demo accounts, saved conversations, full-text search, a personal board
+- **Analysis:** follow-up questions, comparison with the previous period, and a 3-month projection that reports its past error
+
+## Run it
+
+Needs Node 24 or newer. There is no database to install.
+
+```bash
+npm install
+cp .env.example .env    # optional: add ANTHROPIC_API_KEY
+npm run seed            # creates the sample data
+npm run dev             # http://localhost:5173
+```
+
+`npm test` runs the tests, `npm run eval` scores question understanding, and `npm run build && npm start` serves the production build on port 3001.
+
+## Architecture
+
+```
+question ─► planner (Claude, or rules) ─► plan ─► validation ─► SQL builder ─► read-only bank database
+                                                                                      │
+React ◄── answer text, chart, checks ◄── answer builder ◄─────────────────────────────┘
+  │
+  └─ accounts, conversations, board, audit log ─► separate app database
+```
+
+| Folder | Responsibility |
+|---|---|
+| `shared/` | Plan schema, API types and formatting used by both sides |
+| `server/src/catalogue/` | The only tables, measures and expressions that can be queried |
+| `server/src/planner/` | Question to plan |
+| `server/src/query/` | Validation and SQL |
+| `server/src/answer/` | Results, wording, change analysis, projection, briefing |
+| `server/src/store/` | Accounts, conversations, board |
+| `web/` | React interface |
+
+## Database design
+
+**Two databases.** The connection that can write never has access to customer records, and the one that reads them cannot write.
+
+| Technique | Where and why |
+|---|---|
+| Covering indexes | Transaction questions are answered from the index alone. A test checks the query plan. |
+| Denormalised fact table | Segment and branch are stored on each transaction, so most questions need no join |
+| Joins only when needed | The SQL builder adds a join only if a grouping or filter uses it |
+| Constraints | `STRICT` tables, foreign keys, and rules such as "a rejected application must have a reason" |
+| Full-text search | FTS5 index over questions, kept in step by triggers |
+| Versioned migrations | Each runs once, inside a transaction |
+| Append-only audit log | Triggers block edits and deletes, and a hash chain reveals tampering |
+| Plans saved, not results | Reopened conversations re-run with the reader's permissions, so no customer names are stored in history |
+
+Tested up to 1 million transactions. Schemas: [`bank`](server/src/db/schema.ts), [`app`](server/src/store/migrations.ts). Seed: [`seed.ts`](server/src/db/seed.ts).
+
+## Data access and security
+
+| | Analyst | Manager |
+|---|---|---|
+| Counts, rates and totals | Yes | Yes |
+| Customer names in a ranking | Masked: `O••••• (CU-00665)` | Full |
+| Search or filter by customer | No | No |
+| Change bank data | No | No |
+
+Names are masked inside the SQL query, so an analyst's full names never leave the database. New accounts are always analysts.
+
+**What the AI receives:** the question, the previous plan and the catalogue. **Never:** customer records, results or SQL. Questions are sent as typed, so personal details in a question would be included.
+
+| Layer | What it stops |
+|---|---|
+| Rate, length and size limits | Abuse |
+| Strict plan schema, then catalogue and value checks | Unknown fields, unapproved data, smuggled SQL |
+| Bound parameters | SQL injection |
+| Read-only connection and SQLite authorizer | Writes, and any table outside the bank data, even if a layer above has a bug |
+| Owner check in every conversation and board query | Reading another user's work |
+| Scrypt passwords, hashed session tokens, `HttpOnly` `SameSite=Strict` cookies | Stolen credentials, cross-site requests |
+| Errors with a request ID only | Leaked internals |
+
+## Tests
+
+26 tests cover small-sample warnings, drill-down, injection, writes, masking, roles, cross-user access, cached answers, stored secrets, audit tampering, AI failure, and whether contributions add up to the full change.
+
+On 25 hand-written questions, the built-in rules score **22/25**. Claude (`claude-opus-5-5`) scores **24/25**.
+
+## Assumptions
+
+- The data ends on 30 November 2026, and periods count back from there. Three problems are planted in it for the analysis to find.
+- Rejection rate is rejected divided by decided applications, so pending ones do not distort it.
+- Transaction value counts completed transactions only. Amounts are in rupees.
+
+## Known limitations
+
+- One measure per question, up to two groupings, preset periods only
+- Anyone can open a demo manager account, because the data is synthetic
+- No email verification, password reset or multi-factor sign-in
+- Average times for the latest month look low, because slow cases are still open
+- "What changed" shows where a change happened, not its cause. The projection is a straight line and ignores seasons.
+
+## Taking it to production
+
+1. Single sign-on, with branch and segment access per user
+2. PostgreSQL: a read replica for bank data with row-level security, and a separate app database
+3. Audit log in append-only storage outside the application
+4. Accuracy check in CI whenever the model, prompt or catalogue changes
+5. Tracing, AI cost monitoring, and alerts when the rules take over
+6. Metric definitions agreed with business owners and versioned
+
+## AI tools and personal decisions
+
+Built with Claude Code. Core modules were prepared before the recorded session, as agreed with the recruiter, then integrated and extended during it. The small-sample warning and the click-to-dig-deeper feature were built live, test first.
