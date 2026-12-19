@@ -2,7 +2,16 @@
 
 Ask a question in plain English. Get an answer, a chart, what changed, and proof of how it was produced.
 
-**Live demo:** https://conversational-data-analyst-t8ns.onrender.com · No sign-up needed: choose **Try as an analyst** or **Try as a manager**. All data is synthetic.
+## **The website is live and fully functional: [conversational-data-analyst-t8ns.onrender.com](https://conversational-data-analyst-t8ns.onrender.com)**
+
+**Nothing to install. Open the link and sign in either way:**
+
+| | |
+|---|---|
+| **Reviewer account** | Email `raghavkumarkakar@gmail.com`, password `Hello123456` (analyst role) |
+| **No account** | Choose **Try as an analyst** or **Try as a manager** |
+
+All data is synthetic.
 
 ![An answer with a stacked chart](docs/answer.png)
 
@@ -20,26 +29,13 @@ Ask a question in plain English. Get an answer, a chart, what changed, and proof
 | **It shows its work** | SQL, parameters, definitions, checks and the database's own query plan. |
 | **It keeps working without AI** | Built-in rules take over if the AI is missing, slow or over its daily limit. |
 
-## Features
+## Completed functionality
 
 - **Data:** 5 datasets, 15 measures, about 367,000 rows: applications, transactions, customers, loans, complaints
 - **Charts:** bars, columns, stacked bars, stacked columns, line, area, donut, treemap, heatmap and figures, limited to those that suit the result
-- **Export:** PNG, SVG and CSV downloads; copy text, data or image; save the board as PDF
+- **Export:** PNG, SVG and CSV downloads; copy the answer, data or chart image; save the board as PDF
 - **Accounts:** sign-up, private demo accounts, saved conversations, full-text search, a personal board
 - **Analysis:** follow-up questions, comparison with the previous period, and a 3-month projection that reports its past error
-
-## Run it
-
-Needs Node 24 or newer. There is no database to install.
-
-```bash
-npm install
-cp .env.example .env    # optional: add ANTHROPIC_API_KEY
-npm run seed            # creates the sample data
-npm run dev             # http://localhost:5173
-```
-
-`npm test` runs the tests, `npm run eval` scores question understanding, and `npm run build && npm start` serves the production build on port 3001.
 
 ## Architecture
 
@@ -61,6 +57,10 @@ React ◄── answer text, chart, checks ◄── answer builder ◄───
 | `server/src/store/` | Accounts, conversations, board |
 | `web/` | React interface |
 
+## Hosting
+
+**Live on Render at [conversational-data-analyst-t8ns.onrender.com](https://conversational-data-analyst-t8ns.onrender.com).** One web service runs the API, the React app and both databases over HTTPS. Render installs the packages, creates the sample data and builds the app on each push to `main`. Accounts and conversations are kept on a persistent disk. Configuration: [`render.yaml`](render.yaml).
+
 ## Database design
 
 **Two databases.** The connection that can write never has access to customer records, and the one that reads them cannot write.
@@ -76,7 +76,7 @@ React ◄── answer text, chart, checks ◄── answer builder ◄───
 | Append-only audit log | Triggers block edits and deletes, and a hash chain reveals tampering |
 | Plans saved, not results | Reopened conversations re-run with the reader's permissions, so no customer names are stored in history |
 
-Tested up to 1 million transactions. Schemas: [`bank`](server/src/db/schema.ts), [`app`](server/src/store/migrations.ts). Seed: [`seed.ts`](server/src/db/seed.ts).
+Tested up to 1 million transactions. Schemas: [`bank`](server/src/db/schema.ts), [`app`](server/src/store/migrations.ts). Seed script: [`seed.ts`](server/src/db/seed.ts).
 
 ## Data access and security
 
@@ -107,6 +107,21 @@ Names are masked inside the SQL query, so an analyst's full names never leave th
 
 On 25 hand-written questions, the built-in rules score **22/25**. Claude (`claude-opus-5-5`) scores **24/25**.
 
+## Setup instructions (optional, to run it locally)
+
+**You do not need this to use the app: it is live at [conversational-data-analyst-t8ns.onrender.com](https://conversational-data-analyst-t8ns.onrender.com).** These steps are for developers who want to read, change or test the code on their own machine.
+
+Needs Node 24 or newer. There is no database to install.
+
+```bash
+npm install
+cp .env.example .env    # optional: add ANTHROPIC_API_KEY
+npm run seed            # creates the sample data
+npm run dev             # http://localhost:5173
+```
+
+Settings are listed in [`.env.example`](.env.example). `npm test` runs the tests, `npm run eval` scores question understanding, and `npm run build && npm start` serves the production build on port 3001.
+
 ## Assumptions
 
 - The data ends on 30 November 2026, and periods count back from there. Three problems are planted in it for the analysis to find.
@@ -116,6 +131,7 @@ On 25 hand-written questions, the built-in rules score **22/25**. Claude (`claud
 ## Known limitations
 
 - One measure per question, up to two groupings, preset periods only
+- Splitting a rate by rejection reason or status is not meaningful: rejection rate by rejection reason always shows 100%. Ask for the number of applications by rejection reason instead
 - Anyone can open a demo manager account, because the data is synthetic
 - No email verification, password reset or multi-factor sign-in
 - Average times for the latest month look low, because slow cases are still open
@@ -132,4 +148,12 @@ On 25 hand-written questions, the built-in rules score **22/25**. Claude (`claud
 
 ## AI tools and personal decisions
 
-Built with Claude Code. Core modules were prepared before the recorded session, as agreed with the recruiter, then integrated and extended during it. The small-sample warning and the click-to-dig-deeper feature were built live, test first.
+**AI tool used:** Claude Code. Core modules were prepared before the recorded session, as agreed with the recruiter, then integrated and extended during it. The small-sample warning and the click-to-dig-deeper feature were built live, test first.
+
+**Decisions I made personally**
+
+- Reviewed and approved the architecture: three packages, separate bank and app databases, modular server layers and an append-only audit log
+- Chose a mid-sized dataset, about 300,000 transactions, so it is realistic but stays fast
+- Put the hosted site first, so reviewers can use it without installing anything
+
+**Choices proposed by Claude Code:** the 30-case threshold for the small-sample warning, and leaving months and customers out of click-to-dig-deeper.
