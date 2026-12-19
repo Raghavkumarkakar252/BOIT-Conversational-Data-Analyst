@@ -1,0 +1,28 @@
+{
+  "name": "conversational-data-analyst",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run seed && npm run build -w web",
+    "start": "npm run start -w server",
+    "test": "vitest run",
+    "eval": "npm run eval -w server",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p web",
+    "seed": "npm run seed -w server"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
