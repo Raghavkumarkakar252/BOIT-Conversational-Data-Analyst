@@ -31,6 +31,7 @@ export function AnswerCard({ answer, catalogue, pinned, updating = false, update
   const [message, setMessage] = useState('');
   const [trail, setTrail] = useState<QueryPlan[]>([]);
   const container = useRef<HTMLDivElement>(null);
+  const messageTimer = useRef<number>(undefined);
 
   const options = chartOptions(answer);
   const type = chosen && options.includes(chosen) ? chosen : options[0]!;
@@ -64,7 +65,8 @@ export function AnswerCard({ answer, catalogue, pinned, updating = false, update
     } catch (error) {
       setMessage(failure || messageOf(error));
     }
-    setTimeout(() => setMessage(''), 3_000);
+    window.clearTimeout(messageTimer.current); // Otherwise an earlier message's timer clears this one too soon.
+    messageTimer.current = window.setTimeout(() => setMessage(''), 3_000);
   };
   const withChart = (use: (chart: ChartImage) => Promise<unknown> | unknown, success?: string) => report(async () => {
     const svg = container.current?.querySelector('svg');
@@ -167,7 +169,8 @@ function Menu({ label, items }: { label: string; items: MenuItem[] }) {
       onKeyDown={(event) => { if (event.key === 'Escape') { close(); details.current?.querySelector('summary')?.focus(); } }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) close(); }}>
       <summary className="button">{label}</summary>
-      <div>{items.map(([name, action]) => <button key={name} type="button" onClick={() => { close(); action(); }}>{name}</button>)}</div>
+      {/* Safari does not focus a clicked button, so without this the menu loses focus and closes before the click lands. */}
+      <div onMouseDown={(event) => event.preventDefault()}>{items.map(([name, action]) => <button key={name} type="button" onClick={() => { close(); action(); }}>{name}</button>)}</div>
     </details>
   );
 }
